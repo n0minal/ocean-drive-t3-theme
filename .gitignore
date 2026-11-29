@@ -1,0 +1,6 @@
+dist/
+v1/
+render.cjs
+sheet.mjs
+.DS_Store
+node_modules/

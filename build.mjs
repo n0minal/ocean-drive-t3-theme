@@ -21,8 +21,10 @@ const add = (id, ...layers) => {
   defs.push(A.def(id, ...layers));
 };
 // Palms of different heights and leans, each drawn from its own seed, so clumps never repeat.
-[[60, 7, 3], [46, -5, 8], [54, 3, 13], [40, -8, 21], [64, -6, 34], [50, 9, 55], [44, 5, 89], [58, -3, 144]].forEach(([h, lean, seed], i) => add(`m${i}`, A.palm(h, lean, seed)));
+// The left side uses m0 to m5 and the right side m6 to m11, so no palm appears on both.
+[[60, 7, 3], [46, -5, 8], [54, 3, 13], [40, -8, 21], [64, -6, 34], [50, 9, 55], [44, 5, 89], [58, -3, 144], [66, 8, 233], [42, -7, 377], [52, 4, 610], [48, -2, 987]].forEach(([h, lean, seed], i) => add(`m${i}`, A.palm(h, lean, seed)));
 [2, 5, 9].forEach((seed, i) => add(`u${i}`, A.tuft(seed)));
+[4, 7].forEach((seed, i) => add(`o${i}`, A.tuft(seed, true)));
 add('ball', A.beachBall());
 add('towA', A.towel('xp', 'xw'));
 add('towB', A.towel('xt', 'xy'));
@@ -30,6 +32,10 @@ add('castle', A.sandcastle());
 add('bucket', A.bucket());
 add('parA', A.parasol('xr', 'xw'));
 add('parB', A.parasol('xt', 'xw'));
+add('parC', A.parasol('xy', 'xw'));
+add('net', A.volleyNet());
+add('kayak', A.kayak());
+add('rack', A.surfRack());
 add('surf', A.surfboard());
 add('flip', A.flipflops());
 add('cool', A.cooler());
@@ -121,17 +127,21 @@ const modeRules = (i) =>
 // ---------- the beach: street, sand, water ----------
 // Everything is placed by its distance outward from the edge of the chat column, so the nearest things are the same
 // on every screen and wider screens show more beach. [kind, distance (px), bottom (px), details]
+// The two sides differ on purpose. Left: sunbathers, with rows of umbrellas, towels and deck chairs and a palm grove
+// far out. Right: surf and play, with a board rack, kayaks, a volleyball net, dune grass and flamingos.
 const leftBeach = [
-  ['palms', 50, 66, [['m0', 0, 0], ['m1', 34, -6]]], ['parA', 170, 98], ['towA', 205, 84], ['castle', 300, 124], ['bucket', 340, 120],
-  ['ball', 410, 92], ['tower', 520, 112, 'La'], ['palms', 640, 70, [['m2', 0, 0]]], ['flamingos', 720, 192], ['surf', 790, 104],
-  ['parB', 880, 132], ['lounge', 925, 110], ['cool', 1010, 86], ['flip', 1050, 78], ['palms', 1140, 64, [['m3', 0, 0], ['m4', 30, 4], ['m5', -26, 8]]],
-  ['tower', 1290, 112, 'Lb'], ['towB', 1390, 88], ['ball', 1430, 124], ['palms', 1520, 70, [['m6', 0, 0], ['m7', 28, -4]]], ['castle', 1620, 140],
+  ['palms', 40, 64, [['m4', 0, 0]]], ['parA', 150, 104], ['towA', 186, 90], ['lounge', 240, 112], ['parC', 300, 128], ['towB', 336, 116],
+  ['cool', 380, 92], ['ball', 430, 100], ['parB', 500, 140], ['lounge', 545, 126], ['tower', 660, 112, 'La'], ['flip', 760, 80],
+  ['palms', 840, 66, [['m0', 0, 0], ['m2', 30, -4]]], ['towA', 950, 96], ['parA', 990, 112], ['castle', 1080, 150],
+  ['palms', 1250, 62, [['m3', 0, 0], ['m5', 26, 6], ['m1', -28, 4]]], ['parC', 1420, 100], ['towB', 1455, 86], ['lounge', 1520, 118],
+  ['palms', 1640, 66, [['m4', 0, 0], ['m0', 30, 6]]],
 ];
 const rightBeach = [
-  ['palms', 60, 64, [['m4', 0, 0], ['m6', -30, 6]]], ['towB', 150, 86], ['ball', 190, 104], ['parB', 250, 122], ['flamingos', 340, 192],
-  ['tower', 470, 112, 'Lb'], ['castle', 600, 96], ['bucket', 645, 92], ['palms', 730, 70, [['m7', 0, 0], ['m2', 32, -6], ['m1', -28, 6]]],
-  ['parA', 850, 130], ['towA', 890, 114], ['surf', 970, 90], ['lounge', 1060, 100], ['cool', 1120, 80], ['palms', 1210, 66, [['m5', 0, 0]]],
-  ['tower', 1330, 112, 'La'], ['flip', 1430, 84], ['ball', 1470, 130], ['palms', 1570, 70, [['m0', 0, 0], ['m3', 30, -4]]], ['parA', 1660, 104],
+  ['oats', 30, 70], ['castle', 80, 150], ['bucket', 125, 146], ['rack', 200, 96], ['kayak', 270, 84], ['palms', 340, 66, [['m7', 0, 0]]],
+  ['tower', 440, 112, 'Lb'], ['oats', 520, 74], ['net', 610, 118], ['ball', 660, 104], ['oats', 720, 70], ['flamingos', 780, 192],
+  ['palms', 900, 64, [['m8', 0, 0], ['m9', -34, 6]]], ['surf', 1000, 96], ['surf', 1018, 92], ['kayak', 1090, 120], ['oats', 1150, 72],
+  ['parB', 1220, 108], ['palms', 1320, 66, [['m10', 0, 0]]], ['oats', 1400, 70], ['flamingos', 1520, 194],
+  ['palms', 1640, 64, [['m11', 0, 0], ['m6', -30, 4], ['m10', 30, 8]]],
 ];
 // Returns [bottom, svg] pairs so the whole beach can be drawn back to front.
 function beach(list, side) {
@@ -142,6 +152,7 @@ function beach(list, side) {
       for (const [id, dx, db] of extra) out.push([bottom + db, ground(x(d + side * dx), bottom + db, use(id))]);
       out.push([bottom - 1, ground(x(d), bottom - 2, use(`u${d % 3}`))]);
     } else if (kind === 'tower') out.push([bottom, ground(x(d), bottom, use('lg', side > 0, extra))]);
+    else if (kind === 'oats') out.push([bottom, ground(x(d), bottom, use(`o${d % 2}`))], [bottom - 2, ground(x(d + 34), bottom - 2, use(`o${(d + 1) % 2}`))]);
     else if (kind === 'flamingos') out.push([bottom, ground(x(d), bottom, use('fa'))], [bottom - 4, ground(x(d + 30), bottom - 4, use('fb', true))]);
     else out.push([bottom, ground(x(d), bottom, use(kind))]);
   }

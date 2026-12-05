@@ -21,7 +21,8 @@ The beach keeps going on wide screens. Here it is at 3440×1440:
 
 - 🌴 **Palms** in clumps of two or three, each one a different height and lean, with beach grass at their feet.
 - 🏖️ **The beach:** sand with wind ripples and a wet edge, striped lifeguard towers and a few flamingos wading.
-- ⛱️ **Small things on the sand:** umbrellas, towels, beach balls, sandcastles with a bucket and spade, a surfboard, a deck chair, a cooler and flip-flops. They are small and sandy-toned so they don't pull your eye.
+- ⛱️ **Two different sides.** On the left, sunbathers' things: rows of umbrellas, towels and deck chairs, a cooler, beach balls and a palm grove further out. On the right, surf and play: a surfboard rack, kayaks, a volleyball net, sandcastles, dune grass and flamingos.
+- 🐚 Everything on the sand is small and sandy-toned at night, so it doesn't pull your eye.
 - 🌊 **The sea** drifts slowly, and the foam laps at the shore.
 - 🌙 **Night:** a full moon, stars and soft clouds over a purple horizon, with the beach in moonlight.
 - ☀️ **Day:** turquoise water, the sun and drifting clouds.
@@ -59,7 +60,7 @@ You can also copy `ocean-drive.json` into `~/.t3/userdata/themes/` and pick it f
 
 - 🧘 If **Reduce Motion** is on in your system settings, the whole scene holds still.
 - 🗂️ When a question in the chat comes with previews, the theme shows the preview in a box beside the options. This relies on how T3 Code currently draws questions, so a T3 Code update may switch it off. The question then looks as usual.
-- 📏 The theme's custom CSS is about 74,000 characters. T3 Code accepts up to 100,000.
+- 📏 The theme's custom CSS is about 85,000 characters. T3 Code accepts up to 100,000.
 
 ## 🛠️ Build it yourself
 

@@ -194,15 +194,16 @@ export function palm(h, lean, seed) {
   return px;
 }
 
-// A tuft of beach grass for the foot of the palms.
-export function tuft(seed) {
+// A tuft of beach grass for the foot of the palms; tall tufts are dune grass with seed heads.
+export function tuft(seed, tall = false) {
   const r = rng(seed);
-  const px = new Px(14, 7);
-  for (let i = 0; i < 9; i++) {
+  const H = tall ? 12 : 7;
+  const px = new Px(14, H);
+  for (let i = 0; i < (tall ? 11 : 9); i++) {
     const x = 1 + Math.floor(r() * 12);
-    const h = 2 + Math.floor(r() * 5);
+    const h = tall ? 5 + Math.floor(r() * 7) : 2 + Math.floor(r() * 5);
     const lean = r() < 0.5 ? -1 : 1;
-    for (let y = 0; y < h; y++) px.set(x + (y > h / 2 ? lean : 0), 6 - y, y === h - 1 ? 'xh' : 'xg');
+    for (let y = 0; y < h; y++) px.set(x + (y > h / 2 ? lean : 0), H - 1 - y, y === h - 1 ? (tall ? 'xy' : 'xh') : 'xg');
   }
   return px;
 }
@@ -433,6 +434,44 @@ export function lounger() {
   for (let i = 0; i < 6; i++) px.set(13 + i * 0.6, 1 + i, i % 2 ? 'xb' : 'xw');
   px.rect(1, 7, 16, 7, 'xk');
   for (const x of [2, 15]) px.rect(x, 8, x, 9, 'xk');
+  return px;
+}
+
+// A beach volleyball net between two poles.
+export function volleyNet() {
+  const px = new Px(36, 18);
+  for (const x of [1, 34]) px.rect(x, 1, x, 17, 'xk');
+  px.rect(1, 2, 34, 2, 'xw');
+  for (let y = 3; y <= 7; y++) for (let x = 2; x <= 33; x++) if ((x + y) % 3 === 0) px.set(x, y, 'xw');
+  px.rect(1, 8, 34, 8, 'xw');
+  px.rect(0, 17, 2, 17, SHADOW);
+  px.rect(33, 17, 35, 17, SHADOW);
+  return px;
+}
+
+// A kayak lying on the sand with its paddle.
+export function kayak() {
+  const px = new Px(28, 7);
+  for (let x = 0; x < 26; x++) {
+    const d = Math.abs(x - 12.5) / 12.5;
+    const top = d > 0.85 ? 2 : 1;
+    px.rect(x + 1, top, x + 1, d > 0.92 ? 3 : 4, 'xo');
+  }
+  px.rect(11, 1, 15, 1, 'xk');
+  px.line([[3, 6], [25, 5]], 0.4, 'xk');
+  px.rect(2, 6, 4, 6, 'xy');
+  px.rect(24, 5, 26, 5, 'xy');
+  px.rect(3, 5, 24, 5, SHADOW);
+  return px;
+}
+
+// Three surfboards leaning in a wooden rack.
+export function surfRack() {
+  const px = new Px(20, 26);
+  [['xo', 4], ['xt', 10], ['xp', 16]].forEach(([c, cx], i) => px.ellipse(cx, 11 + i, 2.5, 10, (x) => (x === cx ? 'xw' : c)));
+  for (const x of [0, 19]) px.rect(x, 9, x, 25, 'xk');
+  px.rect(0, 15, 19, 15, 'xk');
+  px.rect(0, 25, 19, 25, SHADOW);
   return px;
 }
 

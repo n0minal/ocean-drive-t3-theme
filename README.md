@@ -1,6 +1,6 @@
 # 🌴 Ocean Drive
 
-A pixel-art Miami beach theme for [T3 Code](https://github.com/pingdotgg/t3code). Neon nights and pastel days behind your chat, with something happening in the middle of the screen every minute or two.
+A calm pixel-art Miami beach theme for [T3 Code](https://github.com/pingdotgg/t3code). Moonlit nights and sunny days behind your chat, with something happening in the middle of the screen every minute or two.
 
 ![Ocean Drive in T3 Code, night then day](media/demo.gif)
 
@@ -12,19 +12,21 @@ A pixel-art Miami beach theme for [T3 Code](https://github.com/pingdotgg/t3code)
 | --- | --- |
 | ![Night](media/night.png) | ![Day](media/day.png) |
 
-The street keeps going on wide screens. Here it is at 3440×1440:
+The beach keeps going on wide screens. Here it is at 3440×1440:
 
 ![Night on an ultrawide screen](media/ultrawide-night.png)
 ![Day on an ultrawide screen](media/ultrawide-day.png)
 
 ## ✨ What's in it
 
-- 🏙️ **The street:** rows of art deco hotels, cafes and towers with palms in between. The rows start right beside the chat and run outward, so a wider window shows more of the street.
-- 🏎️ **Supercars** parked along the curb, in three body styles.
+- 🌴 **Palms** in clumps of two or three, each one a different height and lean, with beach grass at their feet.
 - 🏖️ **The beach:** sand with wind ripples and a wet edge, striped lifeguard towers and a few flamingos wading.
+- ⛱️ **Small things on the sand:** umbrellas, towels, beach balls, sandcastles with a bucket and spade, a surfboard, a deck chair, a cooler and flip-flops. They are small and sandy-toned so they don't pull your eye.
 - 🌊 **The sea** drifts slowly, and the foam laps at the shore.
-- 🌙 **Night:** lit windows, pink, cyan, yellow and purple neon signs, a full moon and stars.
-- ☀️ **Day:** pastel buildings, turquoise water, the sun and drifting clouds.
+- 🌙 **Night:** a full moon, stars and soft clouds over a purple horizon, with the beach in moonlight.
+- ☀️ **Day:** turquoise water, the sun and drifting clouds.
+
+Everything is placed outward from the edges of the chat, so a wider window shows more beach.
 
 Day and night follow T3 Code's light and dark mode.
 
@@ -57,20 +59,20 @@ You can also copy `ocean-drive.json` into `~/.t3/userdata/themes/` and pick it f
 
 - 🧘 If **Reduce Motion** is on in your system settings, the whole scene holds still.
 - 🗂️ When a question in the chat comes with previews, the theme shows the preview in a box beside the options. This relies on how T3 Code currently draws questions, so a T3 Code update may switch it off. The question then looks as usual.
-- 📏 The theme's custom CSS is about 91,000 characters. T3 Code accepts up to 100,000.
+- 📏 The theme's custom CSS is about 74,000 characters. T3 Code accepts up to 100,000.
 
 ## 🛠️ Build it yourself
 
 Every pixel is drawn in code. There are no image files.
 
-- `art.mjs` draws the sprites: buildings, cars, palms, the sea life and everything in the sky.
+- `art.mjs` draws the sprites: palms, beach things, the sea life and everything in the sky.
 - `build.mjs` lays out the scene, sets the colors and writes `ocean-drive.json`.
 
 ```sh
 node build.mjs
 ```
 
-It needs Node 18 or newer and has no dependencies. To fit under T3 Code's size limit, the whole scene is one SVG that switches between day and night with `prefers-color-scheme`. Each building is drawn once and recolored with CSS variables.
+It needs Node 18 or newer and has no dependencies. To fit under T3 Code's size limit, the whole scene is one SVG that switches between day and night with `prefers-color-scheme`.
 
 ## 📄 License
 

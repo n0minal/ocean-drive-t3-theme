@@ -1,6 +1,6 @@
 // Pixel art for Ocean Drive.
-// A pixel holds either a hex color or a slot name. Slots become CSS classes, so one drawing serves day and night
-// and several buildings or cars in different colors.
+// A pixel holds either a hex color or a slot name. Slots become CSS classes, so one drawing serves day and night,
+// and the lifeguard towers can come in different colors.
 
 export const rng = (s) => () => {
   s = (s + 0x6d2b79f5) | 0;
@@ -66,19 +66,6 @@ export class Px {
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (this.get(x, y)) o.set(x, y, fn(this.get(x, y), x, y));
     return o;
   }
-}
-
-// Neon halo around the tubes, as its own layer drawn over the building: strong near the tubes, soft further out.
-export function halo(tubes, strong, soft) {
-  const g = new Px(tubes.w, tubes.h);
-  for (let y = 0; y < g.h; y++)
-    for (let x = 0; x < g.w; x++) {
-      if (tubes.get(x, y)) continue;
-      let d = 9;
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (tubes.get(x + dx, y + dy)) d = Math.min(d, Math.hypot(dx, dy));
-      if (d <= 2.3) g.set(x, y, d <= 1.5 ? strong : soft);
-    }
-  return g;
 }
 
 export const mirror = (px) => {
@@ -168,292 +155,56 @@ function text(px, s, x, y, c) {
     x += FONT[ch][0].length + 1;
   }
 }
-function textDown(px, s, cx, y, c) {
-  for (const ch of s) {
-    letter(px, ch, cx - Math.floor(FONT[ch][0].length / 2), y, c);
-    y += 6;
-  }
-}
-
-// ---------- buildings ----------
-// Slots: b body, s shade, l light, t trim, u shadow, w and v awning stripes, p sign panel, n sign letters,
-// o neon outline, g1 g2 sign glow, g3 g4 outline glow, a and h lit glass, c and i dark glass, d and e lobby door.
-
-function glass(px, r, x0, y0, x1, y1) {
-  const lit = r() < 0.5;
-  px.rect(x0, y0, x1, y1, lit ? 'a' : 'c');
-  px.rect(x0, y0, Math.min(x1, x0 + 1), y0, lit ? 'h' : 'i');
-}
-const awning = (px, x0, x1, y0, y1) => {
-  for (let x = x0; x <= x1; x++) px.rect(x, y0, x, y1, (x >> 1) % 2 ? 'w' : 'v');
-};
-// Returns the layers of a building: the building itself, then its neon halo.
-const layers = (px, letters, outline) => {
-  if (letters) px.draw(letters);
-  if (outline) px.draw(outline);
-  const glow = new Px(px.w, px.h);
-  if (outline) glow.draw(halo(outline, 'g3', 'g4'));
-  if (letters) glow.draw(halo(letters, 'g1', 'g2'));
-  return [px, glow];
-};
-
-// Pink art deco hotel: stepped crown, a vertical HOTEL fin, eyebrow ledges over the windows.
-export function hotel() {
-  const r = rng(5);
-  const px = new Px(46, 86);
-  px.rect(14, 8, 31, 13, 'b');
-  px.rect(9, 14, 36, 19, 'b');
-  px.rect(3, 20, 42, 83, 'b');
-  px.rect(39, 20, 42, 83, 's');
-  px.rect(34, 14, 36, 19, 's');
-  px.rect(29, 8, 31, 13, 's');
-  px.rect(3, 20, 4, 83, 'l');
-  for (const x of [8, 37]) px.rect(x, 21, x, 70, 'l');
-  const outline = new Px(46, 86);
-  for (const [x0, x1, y] of [[14, 31, 8], [9, 36, 14], [3, 42, 20]]) outline.rect(x0, y, x1, y, 'o');
-  for (const top of [24, 34, 44, 54, 64]) {
-    for (const [a, b] of [[10, 18], [27, 35]]) {
-      px.rect(a - 1, top - 1, b + 1, top - 1, 't');
-      px.rect(a, top, b, top, 'u');
-      for (const x of [a, a + 5]) glass(px, r, x, top + 1, x + 2, top + 3);
-    }
-    px.rect(5, top + 1, 6, top + 2, 'c');
-  }
-  px.rect(5, 72, 40, 72, 't');
-  glass(px, r, 6, 75, 14, 80);
-  glass(px, r, 30, 75, 38, 80);
-  awning(px, 16, 28, 71, 73);
-  px.rect(19, 74, 25, 83, 'd');
-  px.rect(22, 74, 22, 83, 'e');
-  px.rect(2, 82, 43, 83, 'u');
-  px.rect(19, 0, 25, 40, 'p');
-  px.rect(19, 0, 19, 40, 'u');
-  px.rect(25, 0, 25, 40, 'u');
-  px.rect(20, 41, 24, 41, 'u');
-  const letters = new Px(46, 86);
-  textDown(letters, 'HOTEL', 22, 4, 'n');
-  return layers(px, letters, outline);
-}
-
-// Mint streamline hotel: rounded corner tower facing the beach, ribbon windows, OCEAN sign on the roof.
-export function ocean() {
-  const r = rng(9);
-  const px = new Px(50, 72);
-  px.rect(10, 16, 49, 69, 'b');
-  px.rect(45, 16, 49, 69, 's');
-  px.ellipse(6.5, 16, 6.5, 5, 'l');
-  px.rect(0, 16, 12, 69, 'l');
-  px.rect(0, 16, 1, 69, 't');
-  px.rect(4, 18, 8, 58, 'c');
-  for (let y = 20; y <= 58; y += 4) px.rect(4, y, 8, y, 'h');
-  for (const y of [22, 33, 44, 55]) {
-    px.rect(10, y, 49, y, 't');
-    px.rect(10, y + 1, 49, y + 1, 'u');
-    for (const x of [16, 27, 38]) glass(px, r, x, y + 4, x + 7, y + 7);
-  }
-  px.rect(15, 5, 44, 15, 'p');
-  px.rect(15, 15, 44, 15, 'u');
-  px.rect(17, 1, 17, 4, 't');
-  px.rect(42, 1, 42, 4, 't');
-  const letters = new Px(50, 72);
-  text(letters, 'OCEAN', 30 - Math.ceil(textWidth('OCEAN') / 2), 8, 'n');
-  const outline = new Px(50, 72);
-  for (let x = 0; x <= 12; x++) for (let y = 10; y <= 16; y++) if (px.get(x, y) && !px.get(x, y - 1)) outline.set(x, y, 'o');
-  awning(px, 20, 36, 59, 61);
-  px.rect(24, 62, 31, 69, 'd');
-  px.rect(27, 62, 28, 69, 'e');
-  glass(px, r, 38, 63, 46, 67);
-  px.rect(0, 70, 49, 71, 'u');
-  return layers(px, letters, outline);
-}
-
-// Three-story deco block: stepped center parapet with neon fins, portholes between the windows.
-export function deco() {
-  const r = rng(13);
-  const px = new Px(40, 58);
-  px.rect(15, 4, 24, 8, 'b');
-  px.rect(10, 9, 29, 13, 'b');
-  px.rect(0, 14, 39, 57, 'b');
-  px.rect(22, 4, 24, 8, 's');
-  px.rect(27, 9, 29, 13, 's');
-  px.rect(36, 15, 39, 56, 's');
-  px.rect(0, 15, 1, 56, 'l');
-  px.rect(0, 14, 39, 14, 't');
-  px.rect(0, 15, 39, 15, 'u');
-  const outline = new Px(40, 58);
-  outline.rect(15, 4, 24, 4, 'o');
-  outline.rect(10, 9, 14, 9, 'o');
-  outline.rect(25, 9, 29, 9, 'o');
-  for (const x of [17, 22]) outline.rect(x, 5, x, 13, 'o');
-  for (const top of [19, 30, 41]) {
-    for (const [a, b] of [[3, 9], [15, 24], [30, 36]]) {
-      px.rect(a - 1, top - 1, b + 1, top - 1, 't');
-      px.rect(a, top, b, top, 'u');
-    }
-    glass(px, r, 3, top + 1, 9, top + 4);
-    glass(px, r, 15, top + 1, 18, top + 4);
-    glass(px, r, 21, top + 1, 24, top + 4);
-    glass(px, r, 30, top + 1, 36, top + 4);
-    px.rect(12, top + 2, 13, top + 3, 'c');
-    px.rect(26, top + 2, 27, top + 3, 'c');
-  }
-  awning(px, 8, 31, 46, 48);
-  px.rect(16, 49, 23, 57, 'd');
-  px.rect(19, 49, 20, 57, 'e');
-  glass(px, r, 3, 50, 8, 55);
-  glass(px, r, 31, 50, 36, 55);
-  px.rect(0, 57, 39, 57, 'u');
-  return layers(px, null, outline);
-}
-
-// Tall setback tower with pilasters and an antenna light.
-export function tower() {
-  const r = rng(17);
-  const px = new Px(34, 96);
-  px.rect(16, 0, 17, 9, 't');
-  px.rect(11, 10, 22, 17, 'b');
-  px.rect(7, 18, 26, 25, 'b');
-  px.rect(2, 26, 31, 95, 'b');
-  px.rect(20, 10, 22, 17, 's');
-  px.rect(24, 18, 26, 25, 's');
-  px.rect(29, 27, 31, 95, 's');
-  px.rect(2, 27, 3, 95, 'l');
-  for (const x of [8, 16, 17, 25]) px.rect(x, 27, x, 83, 'l');
-  const outline = new Px(34, 96);
-  outline.rect(16, 0, 17, 0, 'o');
-  outline.rect(11, 10, 22, 10, 'o');
-  outline.rect(7, 18, 26, 18, 'o');
-  outline.rect(2, 26, 31, 26, 'o');
-  for (const [x0, y0] of [[13, 12], [18, 12], [10, 20], [14, 20], [19, 20], [23, 20]]) glass(px, r, x0, y0, x0 + 1, y0 + 3);
-  for (let top = 30; top <= 78; top += 6) for (const x of [4, 11, 19, 26]) glass(px, r, x, top, x + 2, top + 3);
-  px.rect(2, 84, 31, 84, 't');
-  awning(px, 8, 25, 85, 87);
-  px.rect(13, 88, 20, 95, 'd');
-  px.rect(16, 88, 17, 95, 'e');
-  glass(px, r, 3, 89, 9, 93);
-  glass(px, r, 24, 89, 30, 93);
-  px.rect(1, 95, 32, 95, 'u');
-  return layers(px, null, outline);
-}
-
-// One-story cafe with a big striped awning and a CAFE sign on the roof.
-export function cafe() {
-  const px = new Px(44, 36);
-  px.rect(9, 0, 34, 8, 'p');
-  px.rect(9, 8, 34, 8, 'u');
-  px.rect(11, 9, 11, 11, 't');
-  px.rect(32, 9, 32, 11, 't');
-  const letters = new Px(44, 36);
-  text(letters, 'CAFE', 22 - Math.floor(textWidth('CAFE') / 2), 2, 'n');
-  px.rect(1, 12, 42, 35, 'b');
-  px.rect(39, 13, 42, 35, 's');
-  px.rect(1, 13, 2, 35, 'l');
-  const outline = new Px(44, 36);
-  outline.rect(1, 12, 42, 12, 'o');
-  px.rect(1, 13, 42, 13, 'u');
-  awning(px, 0, 43, 15, 19);
-  for (let x = 0; x <= 43; x++) if (x % 4 < 2) px.set(x, 20, (x >> 1) % 2 ? 'w' : 'v');
-  for (const [a, b] of [[4, 15], [28, 39]]) {
-    px.rect(a, 23, b, 31, 'a');
-    px.rect(a, 23, b, 23, 'h');
-    px.rect((a + b) >> 1, 23, (a + b) >> 1, 31, 't');
-  }
-  px.rect(19, 23, 24, 35, 'd');
-  px.rect(21, 23, 22, 35, 'e');
-  px.rect(0, 35, 43, 35, 'u');
-  return layers(px, letters, outline);
-}
-
-// ---------- cars ----------
-// Low supercars, nose to the left, each drawn from its roof line.
-// Slots: b body, s side skirt, l highlight, t trim; kg glass, kt tire, kr rim, kh headlight, kl taillight, ku underglow.
-
-const lerp = (pts) => (x) => {
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [x0, y0] = pts[i];
-    const [x1, y1] = pts[i + 1];
-    if (x <= x1) return Math.round(y0 + ((y1 - y0) * (x - x0)) / (x1 - x0));
-  }
-  return pts.at(-1)[1];
-};
-function supercar(roof, glass, pillar) {
-  const px = new Px(44, 12);
-  const top = lerp(roof);
-  for (let x = 0; x < 44; x++) {
-    px.rect(x, top(x), x, 9, 'b');
-    px.set(x, top(x), 'l');
-    px.set(x, 9, 's');
-    if (x >= glass[0] && x <= glass[1] && x !== pillar) px.rect(x, top(x) + 1, x, 4, 'kg');
-  }
-  for (const cx of [9, 34])
-    px.ellipse(cx, 9, 2.9, 2.9, (x, y, dx, dy) => {
-      const d = dx * dx + dy * dy;
-      return d < 0.18 ? 't' : d < 0.5 ? 'kr' : 'kt';
-    });
-  for (let x = 4; x <= 39; x++) if (!px.get(x, 11)) px.set(x, 11, 'ku');
-  return { px, top };
-}
-
-// Sharp wedge with a rear wing and a side intake.
-export function wedgeCar() {
-  const { px } = supercar([[0, 8], [13, 5], [19, 2], [27, 2], [34, 4], [43, 4]], [15, 32], 24);
-  for (let x = 28; x <= 32; x++) px.set(x, x > 30 ? 7 : 6, 'kt');
-  px.rect(36, 1, 43, 1, 't');
-  for (const x of [38, 42]) px.rect(x, 2, x, 3, 't');
-  px.rect(2, 8, 3, 8, 'kh');
-  px.rect(43, 4, 43, 6, 'kl');
-  return px;
-}
-
-// Smooth teardrop hypercar with a big curved intake and a diffuser.
-export function curveCar() {
-  const { px } = supercar([[0, 8], [6, 6], [12, 5], [16, 3], [20, 2], [26, 2], [31, 3], [37, 4], [41, 5], [43, 7]], [16, 30], 0);
-  for (const [x, y] of [[27, 6], [28, 6], [29, 6], [30, 7], [31, 7], [32, 8], [28, 7], [29, 7]]) px.set(x, y, 'kt');
-  px.rect(39, 9, 43, 9, 't');
-  px.rect(1, 7, 2, 7, 'kh');
-  px.rect(42, 7, 42, 8, 'kl');
-  return px;
-}
-
-// Eighties flat-deck supercar with side strakes and a wide tail.
-export function strakeCar() {
-  const { px } = supercar([[0, 7], [12, 5], [17, 2], [26, 2], [36, 4], [43, 4]], [16, 32], 26);
-  for (const y of [6, 8]) px.rect(26, y, 37, y, 's');
-  px.rect(3, 6, 6, 6, 's');
-  px.rect(43, 5, 43, 6, 'kl');
-  return px;
-}
 
 // ---------- beach and street ----------
 
-export function palm(h, lean, flip = false) {
-  const W = 48;
-  const H = h + 18;
+// A palm drawn from a seed, so no two look alike: a curved ringed trunk leaning by `lean` and a crown of drooping fronds.
+export function palm(h, lean, seed) {
+  const r = rng(seed);
+  const W = 56;
+  const H = h + 20;
   const px = new Px(W, H);
-  const bx = 24 - lean;
-  const cx = 24;
-  const cy = 12;
+  const bx = 28 - lean;
+  const cx = 28 + Math.round((r() - 0.5) * 4);
+  const cy = 13;
+  const bend = (r() - 0.5) * 4;
   for (let i = 0; i <= h; i++) {
     const t = i / h;
-    const x = bx + (cx - bx) * (1 - (1 - t) ** 2);
+    const x = bx + (cx - bx) * (1 - (1 - t) ** 2) + Math.sin(t * Math.PI) * bend;
     const wdt = t < 0.3 ? 3 : 2;
     for (let k = 0; k < wdt; k++) px.set(x + k - 1, H - 1 - i, i % 3 === 0 ? 'pr' : k === wdt - 1 ? 'pe' : 'pt');
   }
-  const fronds = [[-172, 17, 0.9], [-146, 16, 0.5], [-118, 11, 0.2], [-62, 11, 0.2], [-34, 16, 0.5], [-8, 17, 0.9], [150, 12, 1.4], [30, 12, 1.4]];
-  for (const [deg, len, droop] of fronds) {
+  const n = 7 + Math.floor(r() * 3);
+  for (let f = 0; f < n; f++) {
+    const deg = -180 + (f + 0.5) * (180 / n) + (r() - 0.5) * 18 + (f % 2 ? 0 : 180 * (r() < 0.25 ? 1 : 0));
+    const len = 12 + Math.floor(r() * 8);
+    const droop = 0.3 + r() * 1.2;
     const a = (deg * Math.PI) / 180;
-    for (let s = 0; s <= len; s++) {
-      const t = s / len;
-      const x = cx + Math.cos(a) * s;
-      const y = cy + Math.sin(a) * s + droop * t * t * len * 0.55;
+    for (let st = 0; st <= len; st++) {
+      const t = st / len;
+      const x = cx + Math.cos(a) * st;
+      const y = cy + Math.sin(a) * st + droop * t * t * len * 0.55;
       px.set(x, y, 'ps');
       const hang = Math.round((1 - t) * 3 + 1);
       for (let k = 1; k <= hang; k++) px.set(x, y + k, k === 1 ? 'p1' : 'p2');
-      if (s % 2 === 0) px.set(x, y - 1, 'ph');
+      if (st % 2 === 0) px.set(x, y - 1, 'ph');
     }
   }
-  for (const [x, y] of [[23, 13], [25, 13], [24, 14]]) px.set(x, y, 'pc');
-  return flip ? mirror(px) : px;
+  for (const [dx, dy] of [[-1, 1], [1, 1], [0, 2]]) px.set(cx + dx, cy + dy, 'pc');
+  return px;
+}
+
+// A tuft of beach grass for the foot of the palms.
+export function tuft(seed) {
+  const r = rng(seed);
+  const px = new Px(14, 7);
+  for (let i = 0; i < 9; i++) {
+    const x = 1 + Math.floor(r() * 12);
+    const h = 2 + Math.floor(r() * 5);
+    const lean = r() < 0.5 ? -1 : 1;
+    for (let y = 0; y < h; y++) px.set(x + (y > h / 2 ? lean : 0), 6 - y, y === h - 1 ? 'xh' : 'xg');
+  }
+  return px;
 }
 
 // Striped lifeguard hut on stilts with a ramp and a red-over-yellow flag. Stripes and roof are slots c1-c3, r1-r3.
@@ -549,7 +300,7 @@ export function foamTile() {
   return px;
 }
 
-// Sidewalk, curb, then asphalt with a dashed center line.
+// Sidewalk, curb, then asphalt.
 export function streetTile() {
   const r = rng(41);
   const px = new Px(48, 16);
@@ -562,7 +313,6 @@ export function streetTile() {
       const n = r();
       px.set(x, y, n < 0.07 ? 'ak' : n < 0.12 ? 'al' : 'as');
     }
-    if (x % 16 < 8) px.set(x, 12, 'ln');
   }
   return px;
 }
@@ -575,6 +325,114 @@ export function waveTile(seed, slot, h) {
     const y = Math.floor(r() * h);
     px.rect(x, y, x + 2 + Math.floor(r() * 4), y, slot);
   }
+  return px;
+}
+
+// ---------- things on the sand ----------
+// Small, low and sandy-toned at night, so they sit in the beach without pulling the eye.
+// Slots: xr red, xw white, xb blue, xy yellow, xp pink, xt teal, xo orange, xk dark,
+// xs castle sand, xd castle shadow, xe castle highlight, xg and xh beach grass.
+
+const SHADOW = '#00000022';
+
+export function beachBall() {
+  const px = new Px(8, 9);
+  const cols = ['xr', 'xw', 'xb', 'xw', 'xy', 'xw'];
+  px.ellipse(4, 4, 3.6, 3.6, (x, y, dx, dy) => cols[Math.floor(((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI)) * 6) % 6]);
+  px.set(2, 2, 'xw');
+  px.rect(1, 8, 6, 8, SHADOW);
+  return px;
+}
+
+// A towel lying flat, seen at an angle, with stripes.
+export function towel(a, b) {
+  const px = new Px(24, 5);
+  for (let y = 0; y < 5; y++) for (let x = 4 - y; x < 22 - y; x++) px.set(x, y, Math.floor((x + y) / 3) % 2 ? a : b);
+  return px;
+}
+
+export function sandcastle() {
+  const px = new Px(18, 14);
+  px.rect(13, 0, 13, 4, 'xk');
+  px.rect(14, 0, 16, 1, 'xr');
+  px.rect(10, 5, 16, 10, 'xs');
+  for (const x of [10, 12, 14, 16]) px.set(x, 4, 'xs');
+  px.rect(1, 7, 6, 10, 'xs');
+  for (const x of [1, 3, 5]) px.set(x, 6, 'xs');
+  px.rect(0, 10, 17, 13, 'xs');
+  px.rect(16, 5, 16, 10, 'xd');
+  px.rect(6, 7, 6, 10, 'xd');
+  px.rect(17, 10, 17, 13, 'xd');
+  px.rect(8, 11, 9, 13, 'xd');
+  px.rect(10, 5, 15, 5, 'xe');
+  px.rect(1, 7, 5, 7, 'xe');
+  px.rect(0, 10, 16, 10, 'xe');
+  return px;
+}
+
+export function bucket() {
+  const px = new Px(12, 8);
+  px.rect(1, 2, 6, 7, 'xb');
+  px.rect(2, 7, 5, 7, 'xb');
+  px.rect(1, 4, 6, 4, 'xw');
+  px.rect(1, 2, 6, 2, 'xk');
+  px.set(0, 1, 'xk');
+  px.set(7, 1, 'xk');
+  px.rect(1, 0, 6, 0, 'xk');
+  px.line([[8, 1], [10, 5]], 0.4, 'xy');
+  px.rect(9, 5, 11, 7, 'xr');
+  return px;
+}
+
+// A beach umbrella, tilted, with its shadow on the sand.
+export function parasol(a, b) {
+  const p = new Px(24, 26);
+  for (let y = 0; y < 7; y++) {
+    const half = Math.round(Math.sqrt(1 - ((6 - y) / 7) ** 2) * 11);
+    for (let x = 12 - half; x < 12 + half; x++) p.set(x, y, Math.floor((x - 12 + 24) / 3) % 2 ? a : b);
+  }
+  for (let x = 1; x < 23; x++) if (x % 3 === 1) p.set(x, 7, Math.floor((x - 12 + 24) / 3) % 2 ? a : b);
+  p.rect(12, 0, 12, 0, 'xk');
+  p.rect(12, 7, 12, 25, 'xk');
+  const t = rotate(p, -10);
+  const px = new Px(t.w, t.h + 1);
+  px.rect(Math.floor(t.w / 2) - 7, t.h, Math.floor(t.w / 2) + 5, t.h, SHADOW);
+  px.draw(t, 0, 0);
+  return px;
+}
+
+// A surfboard stuck upright in the sand.
+export function surfboard() {
+  const px = new Px(7, 22);
+  px.ellipse(3.5, 10, 2.6, 10, (x, y) => (x === 3 ? 'xw' : 'xo'));
+  px.rect(1, 19, 5, 21, 'xd');
+  px.rect(0, 21, 6, 21, 'xd');
+  return px;
+}
+
+export function flipflops() {
+  return ascii(['.pp..pp.', 'pkp.pkp.', 'ppp.ppp.', 'ppp.ppp.', '.p...p..'], { p: 'xp', k: 'xk' });
+}
+
+export function cooler() {
+  const px = new Px(10, 8);
+  px.rect(0, 2, 9, 7, 'xt');
+  px.rect(0, 2, 9, 3, 'xw');
+  px.rect(3, 0, 6, 0, 'xk');
+  px.set(3, 1, 'xk');
+  px.set(6, 1, 'xk');
+  px.rect(9, 2, 9, 7, SHADOW);
+  return px;
+}
+
+// A low deck chair with a striped seat and back.
+export function lounger() {
+  const px = new Px(20, 10);
+  for (let i = 0; i < 6; i++) px.set(14 + i * 0.6, 2 + i, 'xk');
+  for (let x = 1; x < 15; x++) px.set(x, 6, x % 4 < 2 ? 'xb' : 'xw');
+  for (let i = 0; i < 6; i++) px.set(13 + i * 0.6, 1 + i, i % 2 ? 'xb' : 'xw');
+  px.rect(1, 7, 16, 7, 'xk');
+  for (const x of [2, 15]) px.rect(x, 8, x, 9, 'xk');
   return px;
 }
 

@@ -6,17 +6,12 @@ import * as A from './art.mjs';
 
 const S = 4; // CSS pixels per art pixel
 const STREET = 64; // street and sidewalk height, from the bottom
-const BASE = 60; // where the buildings stand
 const SAND_TOP = 200; // where the sand meets the sea
 const HORIZON = 360;
-const ROW = 384; // the rows of buildings start this far from the center: just outside the 46rem chat column
+const ROW = 384; // the beach is laid out from this far from the center: just outside the 46rem chat column
 const T = 600; // everything that crosses the middle runs on one ten-minute schedule
 mkdirSync(new URL('dist/', import.meta.url), { recursive: true });
 
-const PINK = '#ff4fae';
-const CYAN = '#52f2ff';
-const YEL = '#ffd84f';
-const PUR = '#c77dff';
 
 // ---------- sprites ----------
 const sizes = {};
@@ -25,16 +20,20 @@ const add = (id, ...layers) => {
   sizes[id] = layers[0];
   defs.push(A.def(id, ...layers));
 };
-add('hotel', ...A.hotel());
-add('ocean', ...A.ocean());
-add('deco', ...A.deco());
-add('tower', ...A.tower());
-add('cafe', ...A.cafe());
-add('x1', A.wedgeCar());
-add('x2', A.curveCar());
-add('x3', A.strakeCar());
-add('pa', A.palm(58, 7));
-add('pb', A.palm(50, 6, true));
+// Palms of different heights and leans, each drawn from its own seed, so clumps never repeat.
+[[60, 7, 3], [46, -5, 8], [54, 3, 13], [40, -8, 21], [64, -6, 34], [50, 9, 55], [44, 5, 89], [58, -3, 144]].forEach(([h, lean, seed], i) => add(`m${i}`, A.palm(h, lean, seed)));
+[2, 5, 9].forEach((seed, i) => add(`u${i}`, A.tuft(seed)));
+add('ball', A.beachBall());
+add('towA', A.towel('xp', 'xw'));
+add('towB', A.towel('xt', 'xy'));
+add('castle', A.sandcastle());
+add('bucket', A.bucket());
+add('parA', A.parasol('xr', 'xw'));
+add('parB', A.parasol('xt', 'xw'));
+add('surf', A.surfboard());
+add('flip', A.flipflops());
+add('cool', A.cooler());
+add('lounge', A.lounger());
 add('lg', A.lifeguard());
 add('fa', A.flamingo());
 add('fb', A.flamingo(true));
@@ -77,12 +76,9 @@ const ground = (x, bottom, inner) => at(x, `calc(100vh - ${bottom}px)`, inner);
 const mid = (dx) => `calc(50vw ${dx < 0 ? '-' : '+'} ${Math.abs(dx)}px)`;
 
 // ---------- colors ----------
+const mixHex = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')}`;
 // Slots that only change with the mode: [day, night].
 const modeSlots = {
-  a: ['#86cde6', '#ffd27f'], h: ['#d6f1fa', '#fff0c2'], c: ['#86cde6', '#262a5a'], i: ['#d6f1fa', '#363b72'],
-  d: ['#5fb4d4', '#ffcf7f'], e: ['#3f8fb0', '#e0a85a'],
-  kg: ['#2e3d52', '#141a36'], kt: ['#24212b', '#100e20'], kr: ['#4a4f5c', '#2a2a48'],
-  kh: ['#fff6cf', '#fff3b0'], kl: ['#ff4d4d', '#ff3355'],
   pt: ['#cfa56d', '#3a3466'], pr: ['#9c7445', '#2a2650'], pe: ['#a97f4a', '#2e2a58'], ps: ['#2f8f4e', '#163a4e'],
   p1: ['#45b864', '#1d4a5c'], p2: ['#2f9a52', '#17405a'], ph: ['#7fd67f', '#24566a'], pc: ['#7a5530', '#1e1a3c'],
   lg: ['#f3efe6', '#4a4a7c'], ls: ['#cfc8ba', '#38386a'], dk: ['#e8e2d4', '#45457a'], dt: ['#fffaf0', '#55558a'],
@@ -92,105 +88,66 @@ const modeSlots = {
   sb: ['#dcbd85', '#62578a'], sc: ['#fff6df', '#9286ae'], sd: ['#f6b2c5', '#9a6a96'], se: ['#fbd3df', '#b08aac'], so: ['#ff9e6e', '#9a5a7a'],
   fo: ['#ffffff', '#b4aee0'], fx: ['#bdf0e6', '#3a4280'], wt: ['#dcbb82', '#5a5182'],
   sw: ['#f3dcd6', '#3e3466'], sp: ['#e2c4bd', '#352c5a'], cb: ['#fbf3ee', '#55508a'], cs: ['#8a8496', '#141228'],
-  as: ['#6d7282', '#1f1c38'], ak: ['#5d6272', '#19172e'], al: ['#80869a', '#2a2748'], ln: ['#f2c94c', '#8a7a3a'],
+  as: ['#6d7282', '#1f1c38'], ak: ['#5d6272', '#19172e'], al: ['#80869a', '#2a2748'],
   wv: ['#ffffff55', '#5a64b055'], wq: ['#e6fbff40', '#7a84c840'],
   q1: ['#ffffff', '#2e2266'], q2: ['#eef8fb', '#281d5c'], q3: ['#d8eef5', '#221852'],
   dp: ['#6e8ba5', '#7584c4'], db: ['#d6e2ec', '#b4bde8'], de: ['#1b2230', '#0d0f22'],
   wb: ['#4a6582', '#5664a8'], wl: ['#6a87a3', '#7a88c8'], sx: ['#ffffff', '#c9c4f0'], sy: ['#c8f2f5', '#8a86c8'],
   gw: ['#ffffff', '#f2e8ff'], gs: ['#e6fbff', '#a99be0'],
+  // Things on the sand: by night they fade toward the moonlit sand so they stay quiet.
+  ...Object.fromEntries(
+    Object.entries({ xr: '#ef476f', xw: '#fffaf0', xb: '#3a86ff', xy: '#ffd166', xp: '#ff8fb8', xt: '#2ec4b6', xo: '#ff8a3d' }).map(([k, c]) => [k, [c, mixHex(c, '#5a4f86', 0.62)]]),
+  ),
+  xk: ['#5a4a3a', '#2e2a4a'], xs: ['#efd29a', '#7f72a0'], xd: ['#d6b47c', '#665a8c'], xe: ['#fbe7bf', '#9a8fba'],
+  xg: ['#7cb95a', '#3f5a6a'], xh: ['#a8d878', '#56707e'],
 };
 // Sea bands from the horizon down: [height, day, night].
 const seaBands = [[4, '#2a8fc0', '#3d1d6c'], [8, '#2fa4cb', '#1d1a4c'], [14, '#38b8d2', '#181b4e'], [24, '#46c8d6', '#1a2056'], [40, '#5ad5d9', '#1d255e'], [70, '#78e0dc', '#212b66']];
 
-// Slots each building, car or tower takes from its palette class.
-const varSlots = ['b', 's', 'l', 't', 'u', 'w', 'v', 'p', 'n', 'o', 'g1', 'g2', 'g3', 'g4', 'ku', 'c1', 'c2', 'c3', 'r1', 'r2', 'r3'];
-// Buildings: day colors; n is [day paint, night neon] for the sign, o the night neon outline (trim color by day).
-const buildings = {
-  Bpk: { b: '#f8b4cc', s: '#eb9cba', l: '#ffd0e0', t: '#fff6ee', u: '#d98aa9', w: '#2ec4b6', v: '#ffffff', n: ['#e0508f', PINK], o: CYAN },
-  Bmi: { b: '#a8e6cf', s: '#8dd4ba', l: '#bff0dc', t: '#fdfaf3', u: '#74bfa3', w: '#ff8fb8', v: '#ffffff', n: ['#1f9e93', CYAN], o: PINK },
-  Bye: { b: '#ffe08a', s: '#f2c96a', l: '#fff0b8', t: '#fffaf0', u: '#dcb258', w: '#ef476f', v: '#ffffff', n: ['#e4466e', PINK], o: YEL },
-  Bli: { b: '#d9c2f0', s: '#c4a8e6', l: '#ecdcfb', t: '#fbf7ff', u: '#a98ccf', w: '#2ec4b6', v: '#ffffff', n: ['#7a4fc4', PUR], o: PUR },
-  Bpe: { b: '#ffc9a8', s: '#f3b08a', l: '#ffdfc9', t: '#fffaf3', u: '#e09a72', w: '#1f9e93', v: '#ffffff', n: ['#e4466e', PINK], o: PINK },
-  Bsk: { b: '#a9daf5', s: '#8cc6ea', l: '#cdeafb', t: '#f7fcff', u: '#73afd6', w: '#ffd166', v: '#ffffff', n: ['#1f6fa8', CYAN], o: CYAN },
-  Bwh: { b: '#f4f1ea', s: '#e0dacd', l: '#ffffff', t: '#ffffff', u: '#c9c0ae', w: '#ff6fa8', v: '#ffffff', n: ['#e0508f', PINK], o: YEL },
-  Bte: { b: '#7fd6cc', s: '#62c2b7', l: '#a6e8e0', t: '#f4fffd', u: '#4aa89d', w: '#ffd166', v: '#ffffff', n: ['#e0508f', PINK], o: PINK },
-};
-const cars = {
-  Crd: { b: '#e8344e', s: '#a81f36', l: '#ff7a8a', ug: PINK },
-  Cye: { b: '#ffd23f', s: '#c99a1e', l: '#fff08a' },
-  Cwh: { b: '#f4f4f6', s: '#b8b8c8', l: '#ffffff', ug: CYAN },
-  Cpu: { b: '#8b5cf6', s: '#5b34b8', l: '#b89cff', ug: PUR },
-  Cpk: { b: '#ff5fa2', s: '#c43a78', l: '#ffa0c8', ug: PINK },
-  Clm: { b: '#8be04e', s: '#4f9a2a', l: '#c2f58c' },
-  Ctq: { b: '#2ec4d6', s: '#1a8a9a', l: '#8ff0fa', ug: CYAN },
-  Cor: { b: '#ff8a2e', s: '#c2581a', l: '#ffb87a' },
-};
+// Slots each lifeguard tower takes from its palette class.
+const varSlots = ['c1', 'c2', 'c3', 'r1', 'r2', 'r3'];
 const guards = {
   La: { c1: '#ff7b6b', c2: '#ffd36e', c3: '#33c3b4', r1: '#1f8f8a', r2: '#2bb3ab', r3: '#5fd3c9' },
   Lb: { c1: '#9b7fe6', c2: '#ff9ec7', c3: '#ffd36e', r1: '#d9467c', r2: '#ef6a9a', r3: '#ff9cc0' },
 };
 const vars = (o) => Object.entries(o).map(([k, v]) => `--${k}:${v}`).join(';');
 const palettes = (night) =>
-  [
-    ...Object.entries(buildings).map(([k, p]) => {
-      const base = { b: p.b, s: p.s, l: p.l, t: p.t, u: p.u, w: p.w, v: p.v };
-      if (!night) return `.${k}{${vars({ ...base, p: p.t, n: p.n[0], o: p.t })}}`;
-      const dark = Object.fromEntries(Object.entries(base).map(([s, c]) => [s, A.dusk(c)]));
-      return `.${k}{${vars({ ...dark, p: '#1c1840', n: p.n[1], o: p.o, g1: `${p.n[1]}73`, g2: `${p.n[1]}30`, g3: `${p.o}59`, g4: `${p.o}26` })}}`;
-    }),
-    ...Object.entries(cars).map(([k, p]) => {
-      const base = { b: p.b, s: p.s, l: p.l };
-      if (!night) return `.${k}{${vars({ ...base, t: '#f2f4f7' })}}`;
-      const dark = Object.fromEntries(Object.entries(base).map(([s, c]) => [s, A.dusk(c)]));
-      return `.${k}{${vars({ ...dark, t: '#7a7aa8', ...(p.ug ? { ku: `${p.ug}66` } : {}) })}}`;
-    }),
-    ...Object.entries(guards).map(([k, p]) => `.${k}{${vars(night ? Object.fromEntries(Object.entries(p).map(([s, c]) => [s, A.dusk(c)])) : p)}}`),
-  ].join('');
+  Object.entries(guards)
+    .map(([k, p]) => `.${k}{${vars(night ? Object.fromEntries(Object.entries(p).map(([s, c]) => [s, A.dusk(c)])) : p)}}`)
+    .join('');
 const modeRules = (i) =>
   Object.entries(modeSlots).map(([k, v]) => `.${k}{stroke:${v[i]}}`).join('') + seaBands.map((b, j) => `.z${j}{fill:${b[i + 1]}}`).join('');
 
-// ---------- the rows: street, buildings, sand, water ----------
-// Items run outward from the chat column, so the nearest buildings are the same on every screen
-// and wider screens reveal more of the row. Gaps open onto the beach.
-const leftRow = [
-  ['hotel', 'Bpk'], ['palm', 'pa'], ['gap', 44, 'La'], ['deco', 'Bye'], ['palm', 'pb'], ['tower', 'Bpe'], ['cafe', 'Bli'], ['palm', 'pa'],
-  ['gap', 34, 'fl'], ['deco', 'Bmi', true], ['tower', 'Bwh'], ['palm', 'pb'], ['gap', 44, 'Lb'], ['deco', 'Bpk'], ['cafe', 'Bte'], ['palm', 'pa'],
-  ['tower', 'Bsk'], ['deco', 'Bye', true],
+// ---------- the beach: street, sand, water ----------
+// Everything is placed by its distance outward from the edge of the chat column, so the nearest things are the same
+// on every screen and wider screens show more beach. [kind, distance (px), bottom (px), details]
+const leftBeach = [
+  ['palms', 50, 66, [['m0', 0, 0], ['m1', 34, -6]]], ['parA', 170, 98], ['towA', 205, 84], ['castle', 300, 124], ['bucket', 340, 120],
+  ['ball', 410, 92], ['tower', 520, 112, 'La'], ['palms', 640, 70, [['m2', 0, 0]]], ['flamingos', 720, 192], ['surf', 790, 104],
+  ['parB', 880, 132], ['lounge', 925, 110], ['cool', 1010, 86], ['flip', 1050, 78], ['palms', 1140, 64, [['m3', 0, 0], ['m4', 30, 4], ['m5', -26, 8]]],
+  ['tower', 1290, 112, 'Lb'], ['towB', 1390, 88], ['ball', 1430, 124], ['palms', 1520, 70, [['m6', 0, 0], ['m7', 28, -4]]], ['castle', 1620, 140],
 ];
-const rightRow = [
-  ['ocean', 'Bmi'], ['palm', 'pb'], ['deco', 'Bli'], ['gap', 34, 'fl'], ['cafe', 'Bye'], ['palm', 'pa'], ['tower', 'Bpk'], ['gap', 44, 'Lb'],
-  ['deco', 'Bsk', true], ['palm', 'pb'], ['tower', 'Bte'], ['cafe', 'Bpe'], ['palm', 'pa'], ['deco', 'Bye'], ['gap', 44, 'La'], ['tower', 'Bli'],
-  ['deco', 'Bpk', true],
+const rightBeach = [
+  ['palms', 60, 64, [['m4', 0, 0], ['m6', -30, 6]]], ['towB', 150, 86], ['ball', 190, 104], ['parB', 250, 122], ['flamingos', 340, 192],
+  ['tower', 470, 112, 'Lb'], ['castle', 600, 96], ['bucket', 645, 92], ['palms', 730, 70, [['m7', 0, 0], ['m2', 32, -6], ['m1', -28, 6]]],
+  ['parA', 850, 130], ['towA', 890, 114], ['surf', 970, 90], ['lounge', 1060, 100], ['cool', 1120, 80], ['palms', 1210, 66, [['m5', 0, 0]]],
+  ['tower', 1330, 112, 'La'], ['flip', 1430, 84], ['ball', 1470, 130], ['palms', 1570, 70, [['m0', 0, 0], ['m3', 30, -4]]], ['parA', 1660, 104],
 ];
-const leftCars = [[100, 'x1', 'Crd'], [400, 'x3', 'Cwh', true], [700, 'x2', 'Cye'], [1000, 'x1', 'Cpu', true]];
-const rightCars = [[110, 'x2', 'Cpk', true], [410, 'x1', 'Clm'], [710, 'x3', 'Ctq', true], [1010, 'x2', 'Cor']];
-
-function row(items, side) {
-  const x = (d) => mid(side * d);
-  const beach = [];
-  const blocks = [];
-  const palms = [];
-  let cur = ROW;
-  for (const [kind, a, b] of items) {
-    if (kind === 'palm') {
-      palms.push(ground(x(cur - 4), 44, use(a)));
-      cur += 16;
-    } else if (kind === 'gap') {
-      const w = a * S;
-      if (b === 'fl') beach.push(ground(x(cur + w / 2 - 22), 196, use('fa')), ground(x(cur + w / 2 + 22), 192, use('fb', true)));
-      else beach.push(ground(x(cur + w / 2), 112, use('lg', side > 0, b)));
-      cur += w + 8;
-    } else {
-      const w = sizes[kind].w * S;
-      blocks.push(ground(x(cur + w / 2), BASE, use(kind, !!b, a)));
-      cur += w + 8;
-    }
+// Returns [bottom, svg] pairs so the whole beach can be drawn back to front.
+function beach(list, side) {
+  const out = [];
+  const x = (d) => mid(side * (ROW + d));
+  for (const [kind, d, bottom, extra] of list) {
+    if (kind === 'palms') {
+      for (const [id, dx, db] of extra) out.push([bottom + db, ground(x(d + side * dx), bottom + db, use(id))]);
+      out.push([bottom - 1, ground(x(d), bottom - 2, use(`u${d % 3}`))]);
+    } else if (kind === 'tower') out.push([bottom, ground(x(d), bottom, use('lg', side > 0, extra))]);
+    else if (kind === 'flamingos') out.push([bottom, ground(x(d), bottom, use('fa'))], [bottom - 4, ground(x(d + 30), bottom - 4, use('fb', true))]);
+    else out.push([bottom, ground(x(d), bottom, use(kind))]);
   }
-  return { beach, blocks, palms };
+  return out;
 }
-const L = row(leftRow, -1);
-const R = row(rightRow, 1);
-const parked = (list, side) => list.map(([d, id, pal, flip]) => ground(mid(side * (ROW + d)), 20, use(id, !!flip, pal))).join('');
+const things = [...beach(leftBeach, -1), ...beach(rightBeach, 1)].sort((a, b) => b[0] - a[0]).map(([, g]) => g).join('');
 
 // ---------- the middle: one ten-minute schedule ----------
 // Night: shooting star 0s, UFO 60s, dolphins 150s, meteor 225s, satellite 300s, whale 375s, shooting star 450s, meteor 525s.
@@ -304,8 +261,8 @@ const sea = `<defs>${pattern('wv', A.waveTile(77, 'wv', 24))}${pattern('wq', A.w
   .join('')}<rect class='mv1' y='6' width='200%' height='${HORIZON - SAND_TOP - 6}' fill='url(#wv)'/><rect class='mv2' y='6' width='200%' height='${HORIZON - SAND_TOP - 6}' fill='url(#wq)'/></g>`;
 const band = (id, top, h) => `<g style='translate:0 calc(100vh - ${top}px)'><rect width='100%' height='${h}' fill='url(#${id})'/></g>`;
 
-// The moon sits above the HOTEL, the left row's nearest building.
-const hotelX = -(ROW + (sizes.hotel.w * S) / 2);
+// The moon sits center-left, a little off center.
+const hotelX = -(ROW + 92); // center-left, a little off center
 // Its center sits a quarter of the way down the screen.
 const moonR = (MOON * S) / 2;
 
@@ -323,19 +280,12 @@ const body = [
   glints.join(''),
   band('sand', SAND_TOP, SAND_TOP - STREET),
   `<g style='translate:0 calc(100vh - ${SAND_TOP}px)'><rect class='wash' width='100%' height='12' fill='url(#foam)'/></g>`,
-  L.beach.join(''),
-  R.beach.join(''),
   band('street', STREET, STREET),
-  L.blocks.join(''),
-  R.blocks.join(''),
-  L.palms.join(''),
-  R.palms.join(''),
-  parked(leftCars, -1),
-  parked(rightCars, 1),
+  things,
 ].join('');
 
 const style = [
-  `svg{shape-rendering:crispEdges;--g1:#0000;--g2:#0000;--g3:#0000;--g4:#0000;--ku:#0000}`,
+  `svg{shape-rendering:crispEdges}`,
   varSlots.map((k) => `.${k}{stroke:var(--${k})}`).join(''),
   modeRules(0),
   palettes(false),
@@ -437,7 +387,7 @@ const theme = {
   id: 'ocean-drive',
   name: 'Ocean Drive',
   appearance: 'dark',
-  description: 'Pixel-art Miami beach behind the chat: a street of parked cars, rows of art deco hotels and palms, the beach and the sea. Dark mode is a neon night with the moon, meteors and a UFO; light mode is a pastel midday with a banner plane. Dolphins and a whale surface in the middle now and then.',
+  description: 'Pixel-art Miami beach behind the chat: palm clumps, lifeguard towers, flamingos and beach things on the sand, then the sea. Dark mode is a starry night with the moon, meteors and a UFO; light mode is a sunny midday with a banner plane. Dolphins and a whale surface in the middle now and then.',
   colors: dark,
   variants: { light },
   css,
@@ -468,8 +418,8 @@ ${area}{width:100vw;height:100vh}
 [data-user-message-bubble]{margin-left:auto;width:fit-content;padding:10px 14px;border-radius:14px}
 [data-slot="composer-host"]{position:absolute;left:calc(50% - 23rem);width:46rem;bottom:18px;height:118px;border-radius:18px;border:1px solid ${c.border};background:${c.surface};padding:14px 16px;box-sizing:border-box;color:${c.placeholder}}
 </style></head><body><div data-workspace-area="conversation"><div class="messages-timeline-scroll">
-<div data-user-message-bubble>Can you add more buildings, cars and things in the middle?</div>
-<div class="chat-markdown"><p>Ocean Drive now has a street of parked cars, rows of art deco buildings with palms, and the beach behind them.</p><p>In the middle, now and then: a UFO, meteors, a satellite, dolphins and a whale.</p></div>
+<div data-user-message-bubble>Can you make the beach calmer?</div>
+<div class="chat-markdown"><p>Ocean Drive is now just the beach: palm clumps, lifeguard towers, flamingos and small things on the sand.</p><p>In the middle, now and then: a UFO, meteors, a satellite, dolphins and a whale.</p></div>
 </div><div data-slot="composer-host">Ask anything…</div></div></body></html>`;
 };
 writeFileSync(new URL('dist/preview-dark.html', import.meta.url), page('dark'));
